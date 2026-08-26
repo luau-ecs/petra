@@ -1,6 +1,6 @@
 # code of conduct
 
-a version of this document is also available for viewing on [our site](https://luau.nnull.co/umn/signalis/contributing/conduct)
+a version of this document is also available for viewing on [our site](https://luau.nnull.co/umn/petra/contributing/conduct)
 
 ## our pledge
 

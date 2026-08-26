@@ -13,10 +13,10 @@ on:
             - master
         paths:
             - .github/workflows/tests.yml
-            - lune/**
+            - .lute/**
             - src/**
-            - .config.luau
             - test/**
+            - .config.luau
     pull_request:
     workflow_dispatch:
     merge_group:
@@ -41,22 +41,22 @@ jobs:
               with:
                   # only checkout files which are needed for running tests
                   sparse-checkout: |
-                      rokit.toml
-                      .config.luau
-                      lune/
+                      .lute/
                       src/
                       test/
+                      .config.luau
+                      rokit.toml
                   sparse-checkout-cone-mode: false
 
             - name: setup-rokit
               uses: CompeyDev/setup-rokit@1d9390883f7ebce19d48f5b8d006e11d387c92ab
 
             - name: test script
-              run: lune run lune/tests.luau
+              run: lute test
 
-            - name: upload artifact
-              if: ${{ always() && github.repository == 'luau-ecs/signalis' }}
-              uses: actions/upload-artifact@v4
-              with:
-                  name: tests-${{ matrix.os.name }}-${{ matrix.os.version }}
-                  path: .test_artifact/
+            # - name: upload artifact
+            #   if: ${{ always() && github.repository == 'luau-ecs/petra' }}
+            #   uses: actions/upload-artifact@v4
+            #   with:
+            #       name: tests-${{ matrix.os.name }}-${{ matrix.os.version }}
+            #       path: .test_artifact/

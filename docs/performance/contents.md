@@ -4,8 +4,8 @@ this section is dedicated to unit tests, conformance with other libraries, and b
 
 ## unit tests
 
-unit tests are performed with testkit, which can be found in the repo.
+unit tests are performed with lute test, which can be found in the repo.
 
 ## benchmarks
 
-benchmarks can be found [here](./benchmarks/certification.md), also see [how we make signalis fast](./how.md)
+benchmarks can be found [here](./benchmarks/certification.md), also see [how we make petra fast](./how.md)

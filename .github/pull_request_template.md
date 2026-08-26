@@ -19,7 +19,7 @@
 
 - [ ] i've reviewed my own diff for quality, security, and reliability
 - [ ] `any` types (if present) have explanatory comments
-- [ ] the content adheres to the [contribution guidelines](https://luau.nnull.co/umn/contributing/info) and [conduct](https://luau.nnull.co/umn/contributing/conduct)
+- [ ] the content adheres to the [contribution guidelines](https://luau.nnull.co/umn/petra/contributing/info) and [conduct](https://luau.nnull.co/umn/petra/contributing/conduct)
 - [ ] tests cover the new/changed behavior
 - [ ] performance impact has been considered and is acceptable
 

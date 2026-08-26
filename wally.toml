@@ -1,12 +1,12 @@
 [package]
-name = "luau-ecs/signalis"
+name = "luau-ecs/petra"
 version = "0.1.0"
 registry = "https://github.com/UpliftGames/wally-index"
 realm = "shared"
 license = "MIT"
 include = [
 	"src",
-	"readme.md",
+	"README.md",
 	"changelog.md",
 	"license",
 	"wally.toml",

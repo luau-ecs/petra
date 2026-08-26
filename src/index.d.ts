@@ -1,5 +1,5 @@
-export namespace signalis {
+export namespace petra {
 	// contributions open.
 }
 
-export default signalis;
+export default petra;

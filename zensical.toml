@@ -33,11 +33,11 @@ nav = [
   ] },
 ]
 
-site_name = "signalis documentation"
+site_name = "petra documentation"
 
-site_url = "luau.nnull.co/umn/signalis"
+site_url = "luau.nnull.co/umn/petra"
 
-site_description = "the official site for signalis"
+site_description = "the official site for petra"
 
 site_author = "nnullcolumn"
 
@@ -45,8 +45,8 @@ copyright = "copyright &copy; 2026 luau-ecs authors"
 
 extra_css = ["assets/stylesheets/extra.css"]
 
-repo_url = "https://github.com/luau-ecs/signalis"
-repo_name = "signalis"
+repo_url = "https://github.com/luau-ecs/petra"
+repo_name = "petra"
 
 [project.theme.icon]
 repo = "fontawesome/brands/github"
@@ -109,7 +109,7 @@ toggle.name = "switch to light mode"
 
 [[project.extra.social]]
 icon = "fontawesome/brands/github"
-link = "https://github.com/luau-ecs/signalis"
+link = "https://github.com/luau-ecs/petra"
 [[project.extra.social]]
 icon = "fontawesome/brands/youtube"
 link = "https://www.youtube.com/@nnullcolumn"

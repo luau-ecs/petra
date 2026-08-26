@@ -12,11 +12,12 @@ on:
         branches:
             - master
         paths:
-            - .github/workflows/styling.yml
-            - lune/**
+            - .github/workflows/analysis.yml
             - src/**
-            - .config.luau
             - test/**
+            - ext/**
+            - .config.luau
+            - rokit.toml
     pull_request:
     workflow_dispatch:
     merge_group:
@@ -32,20 +33,20 @@ jobs:
               with:
                   # only checkout files which are being analyzed
                   sparse-checkout: |
-                      rokit.toml
-                      .config.luau
-                      lune/
                       src/
                       test/
+                      ext/
+                      .config.luau
+                      rokit.toml
                   sparse-checkout-cone-mode: false
 
             - name: setup-rokit
               uses: CompeyDev/setup-rokit@1d9390883f7ebce19d48f5b8d006e11d387c92ab
-            - name: setup lune
-              run: lune setup
+            - name: setup lute
+              run: lute setup
             - name: analyze src
-              run: lune run lune/analysis.luau src
+              run: lute check ./src
             - name: analyze tests
-              run: lune run lune/analysis.luau test
-            - name: analyze lune scripts
-              run: lune run lune/analysis.luau lune
+              run: lute check ./test
+            - name: analyze lute scripts
+              run: lute check ./ext

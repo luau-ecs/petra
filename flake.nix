@@ -1,13 +1,12 @@
 {
-  description = "installs rokit and such. honestly super cursed its only really for my usage";
+  description = "onto development shell";
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
   };
 
   outputs =
-    { self, nixpkgs }:
+    { nixpkgs, ... }:
     let
-      lib = nixpkgs.lib;
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
 
@@ -19,7 +18,7 @@
         max_filesystem_GiB = "4";
       };
 
-      signalisShellScript = pkgs.writeShellScriptBin "signalisShellScript" ''
+      setupShell = pkgs.writeShellScriptBin "onto-setup" ''
         echo "running project setup..."
         if command -v rokit >/dev/null 2>&1; then
           echo "rokit is already installed in tmp, using cached binaries."
@@ -57,16 +56,16 @@
         (pkgs.buildFHSEnv {
           name = "sandbox";
           privateTmp = true;
-          targetPkgs =
-            pkgs: with pkgs; [
-              signalisShellScript
-              openssl # wally
-              zlib # wally
-              dbus # pesde
-              nodejs # npm package
-              stdenv.cc.cc.lib
-            ];
-          runScript = "signalisShellScript";
+          targetPkgs = pkgs: [
+            setupShell
+            pkgs.codex
+            pkgs.dbus # pesde
+            pkgs.nodejs # npm package
+            pkgs.openssl # wally
+            pkgs.zlib # wally
+            pkgs.stdenv.cc.cc.lib
+          ];
+          runScript = "onto-setup";
         }).env;
     };
 }

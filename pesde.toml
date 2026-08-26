@@ -1,12 +1,12 @@
-name = "luau_ecs/signalis"
+name = "luau_ecs/petra"
 version = "0.1.0-dontuse"
-description = "signalis is a robust, fast, fully-featured signal library for luau."
+description = "petra aspires to bring rust-like oop to luau"
 authors = ["nnullcolumn"]
-repository = "https://github.com/luau-ecs/signalis"
+repository = "https://github.com/luau-ecs/petra"
 license = "MIT"
 includes = [
 	"src",
-	"readme.md",
+	"README.md",
 	"changelog.md",
 	"license",
 	"pesde.toml",

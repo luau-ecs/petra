@@ -1,3 +1,3 @@
-# how we make signalis fast & flexible
+# how we make petra fast & flexible
 
 todo

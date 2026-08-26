@@ -28,8 +28,8 @@ jobs:
             - run: zensical build --clean
             - name: nest site
               run: |
-                  mkdir -p _site/signalis
-                  cp -r site/. _site/signalis
+                  mkdir -p _site/petra
+                  cp -r site/. _site/petra
             - uses: actions/upload-pages-artifact@v5
               with:
                   path: _site

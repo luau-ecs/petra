@@ -5,12 +5,25 @@
 				"roblox": {
 					"enabled": false
 				},
+				// "binary": {
+				// 	"path": "/srv/gh/JohnnyMorganz/luau-lsp/build/luau-lsp"
+				// },
 				"fflags": {
 					"enable_by_default": true,
 					"enable_new_solver": true,
 					"sync": false,
 					"override": {
-						"DebugLuauUserDefinedClasses": "true"
+						// "LuauConstraintGraph": "true",
+						// "DebugLuauCFG": "true",
+						// "LuauIntegerLibrary": "true",
+						// "LuauIntegerType2": "true",
+						// "LuauUdtfTypeToStringMetamethod": "true",
+						"LuauTypeFunctionTableIndexerIsReadOnly": "true",
+						"LuauExportValueSyntax": "true",
+
+						"LuauExportValueTypecheck": "true",
+						"LuauCyclicRequireTypeInference": "false",
+						"LuauCyclicSccWarningThreshold": "0"
 					}
 				},
 				"luau-lsp": {
@@ -19,10 +32,11 @@
 						"autogenerate": false
 					},
 					"diagnostics": {
-						"includeDependents": true,
-						"workspace": true
+						// "workspace": false
 					},
 					"types": {
+						"definitionFiles": [],
+
 						"disabledGlobals": ["getfenv", "setfenv", "unpack", "loadstring"]
 					},
 					"completion": {
@@ -31,7 +45,9 @@
 							"requireStyle": "AlwaysAbsolute",
 							"separateGroupsWithLine": false,
 							"useConst": true
-						}
+						},
+						"showDeprecatedItems": true
+						// "enableFragmentAutocomplete": true
 					},
 					"index": {
 						"enabled": true,
@@ -39,25 +55,6 @@
 					}
 				}
 			}
-		}
-	},
-	"languages": {
-		"Luau": {
-			"formatter": {
-				"external": {
-					"command": "stylua",
-					"arguments": ["-"]
-				}
-			}
-		},
-		"TypeScript": {
-			"formatter": "prettier"
-		},
-		"JSON": {
-			"formatter": "prettier"
-		},
-		"JSONC": {
-			"formatter": "prettier"
 		}
 	}
 }

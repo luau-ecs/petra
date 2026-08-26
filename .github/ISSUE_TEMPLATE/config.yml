@@ -2,8 +2,8 @@
 blank_issues_enabled: false
 contact_links:
     - name: feature request
-      url: https://github.com/luau-ecs/signalis/discussions/new/choose
+      url: https://github.com/luau-ecs/petra/discussions/new/choose
       about: if you want a new api or feature, please open a discussion under one of the appropriate categories.
     - name: "oss discord (please visit #projects thread)"
       url: https://discord.com/invite/5kjv64pa3d
-      about: "just have a question or need support? i can be found in the roblox oss server. please make sure you do not go into #general or #questions with your question. signalis has a dedicated thread in the #projects channel."
+      about: "just have a question or need support? i can be found in the roblox oss server. please make sure you do not go into #general or #questions with your question. petra has a dedicated thread in the #projects channel."

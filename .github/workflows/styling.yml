@@ -13,11 +13,12 @@ on:
             - master
         paths:
             - .github/workflows/styling.yml
-            - stylua.toml
-            - lune/**
+            - .lute/**
             - src/**
-            - .config.luau
             - test/**
+            - .config.luau
+            - stylua.toml
+            - rokit.toml
     pull_request:
     workflow_dispatch:
     merge_group:
@@ -33,16 +34,16 @@ jobs:
               with:
                   # only checkout files which are being styled
                   sparse-checkout: |
-                      rokit.toml
-                      stylua.toml
-                      .config.luau
-                      lune/
+                      .lute/
                       src/
                       test/
+                      .config.luau
+                      stylua.toml
+                      rokit.toml
                   sparse-checkout-cone-mode: false
 
             - name: setup-rokit
               uses: CompeyDev/setup-rokit@1d9390883f7ebce19d48f5b8d006e11d387c92ab
 
-            - name: styling script
-              run: lune run lune/styling.luau
+            - name: run stylua
+              run: stylua --check ext/ src/ test/ .config.luau

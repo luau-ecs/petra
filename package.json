@@ -1,17 +1,17 @@
 {
 	"author": "nnullcolumn",
-	"name": "@rbxts/signalis",
+	"name": "@rbxts/petra",
 	"version": "0.1.0",
-	"description": "signalis is a robust, fast, fully-featured signal library for luau. signalis is still early in development (pre-1.0), expect breaking changes on updates to 0.**x**.0 versions.",
+	"description": "petra aspires to bring rust-like oop to luau",
 	"main": "./src/init.luau",
 	"license": "MIT",
 	"module": "commonjs",
-	"repository": "https://github.com/luau-ecs/signalis",
+	"repository": "https://github.com/luau-ecs/petra",
 	"types": "src/index.d.ts",
 	"files": [
 		"./src"
 	],
-	"homepage": "https://luau.nnull.co/umn/signalis",
+	"homepage": "https://luau.nnull.co/umn/petra",
 	"directories": {
 		"doc": "docs",
 		"test": "test"
@@ -25,11 +25,11 @@
 		"luau",
 		"rbxts",
 		"roblox-ts",
-		"signal"
+		"oop"
 	],
 	"type": "commonjs",
 	"bugs": {
-		"url": "https://github.com/luau-ecs/signalis/issues"
+		"url": "https://github.com/luau-ecs/petra/issues"
 	},
 	"publishConfig": {
 		"access": "public"
