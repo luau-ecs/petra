@@ -1,0 +1,15 @@
+# roblox binary files
+**.rbxl*
+**.rbxm*
+
+# zensical
+/site
+
+# js
+/node_modules
+/out
+/include
+*.tsbuildinfo
+
+# test
+/.test_artifact
