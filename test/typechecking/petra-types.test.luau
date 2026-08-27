@@ -384,6 +384,7 @@ const ban: string = instance:B()
 	end
 
 	ass.that(errors_equal(result, nil))
+	return nil
 end
 
 test.suite(`typechecking`, function(suite)

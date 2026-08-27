@@ -32,17 +32,17 @@ type function extract_horror(t: type, position: unknown): type
 	if not t:issubtypeof(newtable) then
 		if position == types.unknown then
 			(error)(
-				`got a non structural type for supertrait(s): {str(t)}`
+				`got a non table type for supertrait(s): {str(t)}`
 			)
 		else
 			(error)(
-				`got a non structural type for supertrait {position}: {str(
+				`got a non table type for supertrait {position}: {str(
 					t
 				)}`
 			)
 		end
 	else
-		return _index(t, Horror)
+		return _index(t, types.singleton(`don't`))
 	end
 
 	return newtable
@@ -201,20 +201,48 @@ type function struct(fields: type, bound: type): type
 		return new_struct(implementation, props, instance)
 	end
 
-	const horror_type =
+	local horror_type =
 		types.intersectionof(table.unpack(horror_types))
 
+	const newtable = types.newtable()
+
+	if not horror_type:issubtypeof(newtable) then
+		err ..= `class implementation was not a table: {horror_type}\n`
+		horror_type = newtable
+	end
+
 	for _, trait_name: type in iter(_keyof(horror_type)) do
-		if trait_name == types.never then
+		if trait_name.tag ~= `singleton` then
+			if trait_name ~= types.never then
+				err ..= `invalid trait name: {trait_name}\n`
+			end
+
 			continue
 		end
+
 		const contract: type = _index(horror_type, trait_name)
+
+		if not contract:issubtypeof(newtable) then
+			if not types.unknown:issubtypeof(contract) then
+				err ..= `trait {trait_name} was a non-table type: {contract}\n`
+			end
+
+			continue
+		end
 
 		const qualified = types.newtable()
 		const implementation_methods: { [type]: type } = {}
 		local any_required
 
 		for _, fn_name: type in iter(_keyof(contract)) do
+			if fn_name.tag ~= `singleton` then
+				if fn_name ~= types.never then
+					err ..= `invalid fn name {fn_name} in trait {trait_name}\n`
+				end
+
+				continue
+			end
+
 			const indexed: type = _index(contract, fn_name)
 
 			local fun_type: type?
@@ -304,6 +332,12 @@ function petra.trait<name, members, t>(
 	read super: (
 		{ read [Horror]: supertrait<name, members> }
 	) -> members,
+	read is: (
+		unknown
+	) -> struct<
+		{},
+		({ read [Horror]: supertrait<name, members> }) -> ()
+	>?,
 	read [Horror]: extract_horror<t, unknown>
 		& supertrait<name, members>,
 }
@@ -324,6 +358,7 @@ function petra.trait<name, members, t>(
 
 	return {
 		super = super :: any,
+		is = nil :: any,
 		[horror] = this_ptr :: any,
 	}
 end
