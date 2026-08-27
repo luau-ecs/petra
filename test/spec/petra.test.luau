@@ -728,6 +728,109 @@ end
 --[=[
 	ai generated implementation
 ]=]
+const function trait_is_recognizes_direct_and_inherited_traits(
+	asserts: Asserts
+): ()
+	--[=[
+		ai generated implementation
+	]=]
+	const Base = petra.trait(`IsBase`, function(impl): ()
+		--[=[
+			ai generated implementation
+		]=]
+		impl.base = function(_: This): string
+			return `base`
+		end
+	end)
+	--[=[
+		ai generated implementation
+	]=]
+	const Derived = petra.trait(
+		`IsDerived`,
+		function(impl, traits): ()
+			Base.super(traits)
+			--[=[
+			ai generated implementation
+		]=]
+			impl.derived = function(_: This): string
+				return `derived`
+			end
+		end
+	)
+	const Value = petra.struct(Derived)({
+		marker = petra.prop<<boolean>>(),
+	})({})
+	const value = Value({ marker = true })
+
+	asserts.eq(Derived.is(value), value)
+	asserts.eq(Base.is(value), value)
+end
+
+--[=[
+	ai generated implementation
+]=]
+const function trait_is_rejects_values_without_the_trait(
+	asserts: Asserts
+): ()
+	--[=[
+		ai generated implementation
+	]=]
+	const Expected = petra.trait(`IsExpected`, function(impl): ()
+		--[=[
+			ai generated implementation
+		]=]
+		impl.shared = function(_: This): string
+			return `expected`
+		end
+	end)
+	--[=[
+		ai generated implementation
+	]=]
+	const Other = petra.trait(`IsOther`, function(impl): ()
+		--[=[
+			ai generated implementation
+		]=]
+		impl.shared = function(_: This): string
+			return `other`
+		end
+	end)
+	const OtherValue = petra.struct(Other)({})({})
+
+	asserts.eq(Expected.is(OtherValue({})), nil)
+	asserts.eq(Expected.is({ shared = `field` }), nil)
+	asserts.eq(Expected.is(setmetatable({}, {})), nil)
+	asserts.eq(Expected.is(false), nil)
+	asserts.eq(Expected.is(`value`), nil)
+end
+
+--[=[
+	ai generated implementation
+]=]
+const function trait_is_distinguishes_traits_with_the_same_name(
+	asserts: Asserts
+): ()
+	--[=[
+		ai generated implementation
+	]=]
+	const First = petra.trait(`IsRepeated`, function(): ()
+		return
+	end)
+	--[=[
+		ai generated implementation
+	]=]
+	const Second = petra.trait(`IsRepeated`, function(): ()
+		return
+	end)
+	const FirstValue = petra.struct(First)({})({})
+	const value = FirstValue({})
+
+	asserts.eq(First.is(value), value)
+	asserts.eq(Second.is(value), nil)
+end
+
+--[=[
+	ai generated implementation
+]=]
 const function destructor_default_is_available(asserts: Asserts): ()
 	const Resource = petra.struct(petra.Destructor)({
 		name = petra.prop<<string>>(),
@@ -811,6 +914,18 @@ const function register_suite(suite: TestSuite): ()
 	suite:case(
 		`lets fields shadow unqualified methods`,
 		fields_shadow_unqualified_methods
+	)
+	suite:case(
+		`recognizes direct and inherited traits with Trait.is`,
+		trait_is_recognizes_direct_and_inherited_traits
+	)
+	suite:case(
+		`rejects values without the trait with Trait.is`,
+		trait_is_rejects_values_without_the_trait
+	)
+	suite:case(
+		`distinguishes same-named traits with Trait.is`,
+		trait_is_distinguishes_traits_with_the_same_name
 	)
 	suite:case(
 		`provides the default destructor`,

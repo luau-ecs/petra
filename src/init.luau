@@ -374,9 +374,23 @@ function petra.trait<name, members, t>(
 		return members
 	end
 
+	const function is(object: unknown): any
+		if type(object) ~= `table` then
+			return nil
+		end
+
+		const metatable: any = getmetatable(object)
+		if type(metatable) ~= `table` then
+			return nil
+		end
+
+		const reflection = metatable[`__PETREFLECTION__`]
+		return reflection and reflection[this_ptr] and object
+	end
+
 	return {
-		super = super :: any,
-		is = nil :: any,
+		super = super,
+		is = is,
 		[horror] = this_ptr :: any,
 	}
 end
@@ -397,7 +411,10 @@ function petra.struct<traits...>(...: traits...)
 		})
 			local err = ``
 
-			const metatable: any = {}
+			const reflect = {}
+			const metatable: any = {
+				__PETREFLECTION__ = reflect,
+			}
 
 			const prepared: { [any]: any } = {}
 			for _, trait in trait_list do
@@ -413,6 +430,7 @@ function petra.struct<traits...>(...: traits...)
 				qualified_methods: { [string]: buffer | (...any) -> ...any }
 			in prepared do
 				const trait_name = buffer.tostring(trait_ptr)
+				reflect[trait_ptr] = qualified_methods
 				if not implemented_traits[trait_name] then
 					implemented_traits[trait_name] = true
 				else
