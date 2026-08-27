@@ -818,4 +818,4 @@ const function register_suite(suite: TestSuite): ()
 	)
 end
 
-test.suite(`petra`, register_suite)
+test.suite(`runtime`, register_suite)
