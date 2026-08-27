@@ -8,6 +8,35 @@ type function identity(ty: type): type
 end
 export type This = no<"$ self $">
 
+export type StaticReader<Read> = (buf: buffer, byte: number) -> Read
+export type StaticWriter<Write> = (
+	buf: buffer,
+	byte: number,
+	value: Write
+) -> ()
+export type StaticDatatype<Read, Write = Read> = {
+	kind: "static",
+	debug_name: string,
+	bytes: number,
+	reader: StaticReader<Read>,
+	writer: StaticWriter<Write>,
+}
+
+export type DynamicReader<Read> = (buf: buffer) -> Read
+export type DynamicWriter<Write> = (
+	buf: buffer,
+	value: Write
+) -> buffer?
+export type DynamicDatatype<Read, Write = Read> = {
+	kind: "dynamic",
+	debug_name: string,
+	reader: DynamicReader<Read>,
+	writer: DynamicWriter<Write>,
+}
+export type Datatype<Read, Write = Read> =
+	StaticDatatype<Read, Write>
+	| DynamicDatatype<Read, Write>
+
 type Horror = "don't"
 const horror: Horror = `don't`
 
@@ -342,6 +371,12 @@ type function _struct(
 	return new_struct(implementation, props, instance)
 end
 
+const function unreachable(value: never): never
+	return (error)(`evaluated unreachable path {value}`)
+end
+
+const NULLPTR = buffer.create(0)
+
 const petra = {}
 
 function petra.trait<name, members, t>(
@@ -398,24 +433,68 @@ function petra.trait<name, members, t>(
 	}
 end
 
-function petra.struct<traits...>(...: traits...)
+function petra.struct<traits...>(
+	...: traits...
+): <fields>(
+	fields: fields
+) -> struct<fields, (traits...) -> ()>
 	const trait_list: { read [number]: any? } = { ... }
 
 	return function<fields>(fields: fields): struct<fields, (traits...) -> ()>
-		const field_names: { string } = {}
-		for k in fields :: any do
-			table.insert(field_names, k)
+		const prop_field_names: { string } = {}
+
+		local any_serialized = false
+
+		const static_fields: { [string]: StaticDatatype<any>? } = {}
+		const dynamic_fields: { [string]: DynamicDatatype<any>? } = {}
+
+		for k: string, v: Datatype<any, any> in fields :: any do
+			if type(k) ~= `string` then
+				(error)(
+					`you cannot currently name a field with a type of '{typeof(
+						k
+					)}'. This may change in the future.`
+				)
+			end
+
+			if type(v) ~= `table` then
+				(error)(
+					`field declaration for '{k}' had invalid type {typeof(
+						v
+					)}`
+				)
+			end
+
+			const mt = getmetatable(v)
+			if mt == `prop` then
+				table.insert(prop_field_names, k)
+				continue
+			end
+
+			if mt == `datatype` then
+				any_serialized = true
+			else
+				(error)(`field declaration for '{k}' was invalid`)
+			end
+
+			if v.kind == `static` then
+				static_fields[k] = v
+			elseif v.kind == `dynamic` then
+				dynamic_fields[k] = v
+			else
+				return unreachable(v.kind)
+			end
 		end
 
 		const function struct_implementor(impl_tables: {
 			[string]: {
 				[string]: (...any) -> ...any,
 			},
-		})
+		}): any
 			local err = ``
 
 			const reflect = {}
-			const metatable: any = {
+			const mt: any = {
 				__PETREFLECTION__ = reflect,
 			}
 
@@ -441,17 +520,16 @@ function petra.struct<traits...>(...: traits...)
 					continue
 				end
 
-				metatable[`As{trait_name}`] =
-					qualified_methods :: unknown
+				mt[`As{trait_name}`] = qualified_methods :: unknown
 
 				const impl_table = impl_tables[trait_name]
 				if not impl_table then
 					for method_name, impl_method in qualified_methods do
-						metatable[method_name] = if metatable[method_name]
+						mt[method_name] = if mt[method_name]
 							then true
 							else impl_method
 
-						if typeof(impl_method) == `buffer` then
+						if typeof(impl_method) ~= `function` then
 							err ..= `method '{method_name}' of trait '{trait_name}' is unimplemented;\n`
 						end
 					end
@@ -462,11 +540,11 @@ function petra.struct<traits...>(...: traits...)
 				for method_name, default_method in qualified_methods do
 					const overwrite_method = impl_table[method_name]
 					if not overwrite_method then
-						metatable[method_name] = if metatable[method_name]
+						mt[method_name] = if mt[method_name]
 							then true
 							else default_method
 
-						if typeof(default_method) == `buffer` then
+						if typeof(default_method) ~= `function` then
 							err ..= `method '{method_name}' of trait '{trait_name}' is unimplemented;\n`
 						end
 
@@ -474,51 +552,188 @@ function petra.struct<traits...>(...: traits...)
 					end
 
 					qualified_methods[method_name] = overwrite_method
-					metatable[method_name] = if metatable[method_name]
+					mt[method_name] = if mt[method_name]
 						then true
 						else overwrite_method
 				end
 			end
 
 			const collisions = {}
-			for name, value in metatable do
+			for name, value in mt do
 				if value == true then
 					table.insert(collisions, name)
 				end
 			end
 
 			for _, name in collisions do
-				metatable[name] = nil
+				mt[name] = nil
 			end
 
 			if err ~= `` then
 				return (error)(err, 2)
 			end
 
-			metatable.__index = metatable
+			if not any_serialized then
+				mt.__index = mt
+
+				const function struct_initializer(init: any): any
+					const data: any = table.clone(fields)
+
+					for _, name in prop_field_names do
+						data[name] = init[name]
+					end
+
+					return setmetatable(data, mt)
+				end
+
+				return struct_initializer :: any
+			end
+
+			local static_count, static_size = 0, 0
+
+			const lookup_static: { [string]: number? } = {}
+
+			const static_naming: { string } = {}
+			const static_writers: { StaticWriter<any> } = {}
+			const static_readers: { StaticReader<any> } = {}
+			const static_offsets: { number } = {}
+
+			for name, field in static_fields do
+				static_count += 1
+				lookup_static[name] = static_count
+
+				static_naming[static_count] = name
+				static_writers[static_count] = field.writer
+				static_readers[static_count] = field.reader
+				static_offsets[static_count] = static_size
+
+				static_size += field.bytes
+			end
+
+			mt.__index = function(self, key: string)
+				const method_fn = mt[key]
+				if method_fn then
+					return method_fn
+				end
+
+				const found = lookup_static[key]
+				if found then
+					const output = static_readers[found](
+						self[`정적으로 이용 가능한`],
+						static_offsets[found]
+					)
+
+					return output
+				end
+
+				const datatype = dynamic_fields[key]
+				if datatype then
+					const output = datatype.reader(
+						self[`あの軍人さんは、これを読んでくれるだろうか。`][key]
+					)
+
+					return output
+				end
+
+				return rawget(self, key)
+			end
+
+			mt.__newindex = function(self: any, name: string, value)
+				const static_index = lookup_static[name]
+				if static_index then
+					static_writers[static_index](
+						self[`정적으로 이용 가능한`],
+						static_offsets[static_index],
+						value
+					)
+
+					return
+				end
+
+				const datatype = dynamic_fields[name]
+				if datatype then
+					const dynamic_data =
+						self[`あの軍人さんは、これを読んでくれるだろうか。`]
+
+					const resized =
+						datatype.writer(dynamic_data[name], value)
+
+					if resized then
+						dynamic_data[name] = resized
+					end
+
+					return
+				end
+
+				rawset(self, name, value)
+			end
+
+			--- we want a `table.clone` template, but `fields` has
+			--- datatype objects mixed in
+			const clone_template = {
+				[`정적으로 이용 가능한`] = true,
+				[`あの軍人さんは、これを読んでくれるだろうか。`] = true,
+			}
+			for name, value in fields :: { read [string]: {} } do
+				if getmetatable(value) == `prop` then
+					clone_template[name] = true
+				end
+			end
 
 			const function struct_initializer(init: any): any
-				const data: any = table.clone(fields)
+				const data: any = table.clone(clone_template)
 
-				for _, name in field_names do
+				for _, name in prop_field_names do
 					data[name] = init[name]
 				end
 
-				return setmetatable(data, metatable)
+				const init_statics = buffer.create(static_size)
+
+				local offset = 0
+				for index, initializer in static_writers do
+					const name = static_naming[index]
+
+					initializer(init_statics, offset, init[name])
+					offset = static_offsets[index + 1]
+				end
+
+				data[`정적으로 이용 가능한`] = init_statics
+
+				const init_dynamics: { [any]: buffer } =
+					table.clone(dynamic_fields)
+
+				for k, v in dynamic_fields do
+					init_dynamics[k] = v.writer(NULLPTR, init[k])
+						or NULLPTR
+				end
+
+				data[`あの軍人さんは、これを読んでくれるだろうか。`] =
+					init_dynamics
+
+				return setmetatable(data, mt)
 			end
 
-			return struct_initializer :: any
+			return struct_initializer
 		end
 
 		return struct_implementor :: any
 	end
 end
 
+const datatype_mt = { __metatable = `datatype` }
+const prop_mt = { __metatable = `prop` }
+const fn_mt = { __metatable = `fn` }
+function petra.datatype<read, write>(datatype: Datatype<read, write>): {
+	read ["$ field $"]: read,
+	write ["$ field $"]: write,
+}
+	return setmetatable(datatype, datatype_mt) :: any
+end
 function petra.prop<t>(): { ["$ field $"]: t }
-	return buffer.create(0) :: any
+	return setmetatable({}, prop_mt) :: any
 end
 function petra.fn<t>(): t & no<_optional_>
-	return buffer.create(0)
+	return setmetatable({}, fn_mt) :: any
 end
 --[=[
 	https://github.com/luau-lang/luau/issues/2710

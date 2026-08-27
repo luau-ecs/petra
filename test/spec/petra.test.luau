@@ -831,6 +831,200 @@ end
 --[=[
 	ai generated implementation
 ]=]
+const function initializes_and_mutates_static_datatype_fields(
+	asserts: Asserts
+): ()
+	const Int32 = petra.datatype({
+		kind = `static`,
+		debug_name = `int32`,
+		bytes = 4,
+		--[=[
+			ai generated implementation
+		]=]
+		reader = function(buf: buffer, byte: number): number
+			return buffer.readi32(buf, byte)
+		end,
+		--[=[
+			ai generated implementation
+		]=]
+		writer = function(
+			buf: buffer,
+			byte: number,
+			value: number
+		): ()
+			buffer.writei32(buf, byte, value)
+		end,
+	})
+	const Pair = petra.struct()({
+		left = Int32,
+		right = Int32,
+	})({})
+	const value = Pair({ left = 12, right = 34 })
+
+	asserts.eq(value.left, 12)
+	asserts.eq(value.right, 34)
+
+	value.left = -5
+	asserts.eq(value.left, -5)
+	asserts.eq(value.right, 34)
+end
+
+--[=[
+	ai generated implementation
+]=]
+const function keeps_static_datatype_storage_independent(
+	asserts: Asserts
+): ()
+	const Byte = petra.datatype({
+		kind = `static`,
+		debug_name = `byte`,
+		bytes = 1,
+		--[=[
+			ai generated implementation
+		]=]
+		reader = function(buf: buffer, byte: number): number
+			return buffer.readu8(buf, byte)
+		end,
+		--[=[
+			ai generated implementation
+		]=]
+		writer = function(
+			buf: buffer,
+			byte: number,
+			value: number
+		): ()
+			buffer.writeu8(buf, byte, value)
+		end,
+	})
+	const Value = petra.struct()({ byte = Byte })({})
+	const first = Value({ byte = 1 })
+	const second = Value({ byte = 2 })
+
+	first.byte = 9
+	asserts.eq(first.byte, 9)
+	asserts.eq(second.byte, 2)
+end
+
+--[=[
+	ai generated implementation
+]=]
+const function initializes_and_replaces_dynamic_datatype_buffers(
+	asserts: Asserts
+): ()
+	const Text = petra.datatype({
+		kind = `dynamic`,
+		debug_name = `text`,
+		--[=[
+			ai generated implementation
+		]=]
+		reader = function(buf: buffer): string
+			return buffer.tostring(buf)
+		end,
+		--[=[
+			ai generated implementation
+		]=]
+		writer = function(_: buffer, value: string): buffer
+			return buffer.fromstring(value)
+		end,
+	})
+	const Value = petra.struct()({ text = Text })({})
+	const value = Value({ text = `short` })
+
+	asserts.eq(value.text, `short`)
+	value.text = `a longer replacement`
+	asserts.eq(value.text, `a longer replacement`)
+end
+
+--[=[
+	ai generated implementation
+]=]
+const function keeps_trait_methods_with_serialized_fields(
+	asserts: Asserts
+): ()
+	const Text = petra.datatype({
+		kind = `dynamic`,
+		debug_name = `text`,
+		--[=[
+			ai generated implementation
+		]=]
+		reader = function(buf: buffer): string
+			return buffer.tostring(buf)
+		end,
+		--[=[
+			ai generated implementation
+		]=]
+		writer = function(_: buffer, value: string): buffer
+			return buffer.fromstring(value)
+		end,
+	})
+	--[=[
+		ai generated implementation
+	]=]
+	const Described = petra.trait(
+		`SerializedDescribed`,
+		function(impl): ()
+			--[=[
+			ai generated implementation
+		]=]
+			impl.describe = function(_: This): string
+				return `described`
+			end
+		end
+	)
+	const Value = petra.struct(Described)({ text = Text })({})
+	const value = Value({ text = `contents` })
+
+	asserts.eq(value:describe(), `described`)
+	asserts.eq(
+		value.AsSerializedDescribed.describe(value),
+		`described`
+	)
+end
+
+--[=[
+	ai generated implementation
+]=]
+const function mixes_props_with_serialized_fields(
+	asserts: Asserts
+): ()
+	const Flag = petra.datatype({
+		kind = `static`,
+		debug_name = `flag`,
+		bytes = 1,
+		--[=[
+			ai generated implementation
+		]=]
+		reader = function(buf: buffer, byte: number): boolean
+			return buffer.readu8(buf, byte) ~= 0
+		end,
+		--[=[
+			ai generated implementation
+		]=]
+		writer = function(
+			buf: buffer,
+			byte: number,
+			value: boolean
+		): ()
+			buffer.writeu8(buf, byte, if value then 1 else 0)
+		end,
+	})
+	const Value = petra.struct()({
+		enabled = Flag,
+		label = petra.prop<<string>>(),
+	})({})
+	const value = Value({ enabled = true, label = `before` })
+
+	asserts.eq(value.enabled, true)
+	asserts.eq(value.label, `before`)
+	value.enabled = false
+	value.label = `after`
+	asserts.eq(value.enabled, false)
+	asserts.eq(value.label, `after`)
+end
+
+--[=[
+	ai generated implementation
+]=]
 const function destructor_default_is_available(asserts: Asserts): ()
 	const Resource = petra.struct(petra.Destructor)({
 		name = petra.prop<<string>>(),
@@ -926,6 +1120,26 @@ const function register_suite(suite: TestSuite): ()
 	suite:case(
 		`distinguishes same-named traits with Trait.is`,
 		trait_is_distinguishes_traits_with_the_same_name
+	)
+	suite:case(
+		`initializes and mutates static datatype fields`,
+		initializes_and_mutates_static_datatype_fields
+	)
+	suite:case(
+		`keeps static datatype storage independent`,
+		keeps_static_datatype_storage_independent
+	)
+	suite:case(
+		`initializes and replaces dynamic datatype buffers`,
+		initializes_and_replaces_dynamic_datatype_buffers
+	)
+	suite:case(
+		`keeps trait methods available with serialized fields`,
+		keeps_trait_methods_with_serialized_fields
+	)
+	suite:case(
+		`mixes props with serialized fields`,
+		mixes_props_with_serialized_fields
 	)
 	suite:case(
 		`provides the default destructor`,
