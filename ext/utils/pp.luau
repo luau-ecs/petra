@@ -18,7 +18,6 @@ const underline = modifier.underline
 type UnknownTbl = { [unknown]: unknown }
 
 local pretty_print_digits_precision = 4
-local indent_print
 local pretty_print_from_precision
 local pretty_print_from_epsilon
 local pretty_print
@@ -37,10 +36,6 @@ local pretty_print_unknown
 function indent_newlines(str: string): string
 	const indented = string.gsub(str, `\n`, `\n{INDENT}`)
 	return indented
-end
-
-function indent_print(input: unknown): string
-	return indent_newlines(_pretty_print(input))
 end
 
 do
@@ -143,9 +138,9 @@ function pretty_print_tbl(tbl: UnknownTbl): string
 	local output = magenta(`\{\n`)
 
 	for key, value in tbl do
-		output ..= `{INDENT}{cyan(`[`)}{indent_print(key)}{cyan(`]`)} = {indent_print(
-			value
-		)}\n`
+		const tabbed_key = indent_newlines(_pretty_print(key))
+		const tabbed_value = indent_newlines(_pretty_print(value))
+		output ..= `{INDENT}{cyan(`[`)}{tabbed_key}{cyan(`]`)} = {tabbed_value}\n`
 	end
 
 	output ..= magenta(`}`)
