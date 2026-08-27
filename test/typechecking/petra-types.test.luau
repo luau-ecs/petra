@@ -426,6 +426,34 @@ const bar = a_object.AsA.A(a_object)
 	return nil
 end
 
+cases[`Squash SerDes adapter`] = function(ass: test_types.Asserts)
+	const result = typecheck([[
+const petra = require(`@src/`)
+
+type Cursor = { buffer }
+const NumberSerDes = {
+	ser = function(_: Cursor, _: number): () end,
+	des = function(_: Cursor): number
+		return 0
+	end,
+}
+const Number = petra.squash(NumberSerDes)
+const Value = petra.struct()({ value = Number })({})
+
+const instance = Value({ value = 1 })
+const value: number = instance.value
+instance.value = 2
+instance.value = `not a number`
+]])
+
+	ass.that(
+		errors_equal(
+			result,
+			`Expected this to be 'number', but got 'string'`
+		)
+	)
+end
+
 test.suite(`typechecking`, function(suite)
 	for name, fn in cases do
 		suite:case(name, function(asserts)

@@ -1025,6 +1025,53 @@ end
 --[=[
 	ai generated implementation
 ]=]
+const function adapts_squash_serdes_to_dynamic_datatypes(
+	asserts: Asserts
+): ()
+	type SquashCursor = { buffer }
+
+	const serdes = {
+		--[=[
+			ai generated implementation
+		]=]
+		ser = function(cursor: SquashCursor, value: string): ()
+			const size = #value
+			const backing = buffer.create(size + 4)
+			buffer.writeu32(backing, 0, size + 4)
+			buffer.writestring(backing, 4, value)
+			cursor[1] = backing
+		end,
+		--[=[
+			ai generated implementation
+		]=]
+		des = function(cursor: SquashCursor): string
+			const backing = cursor[1]
+			const position = buffer.readu32(backing, 0)
+			const size = position - 4
+			buffer.writeu32(backing, 0, 4)
+
+			return buffer.readstring(backing, 4, size)
+		end,
+	}
+	const Text = petra.squash(serdes)
+	const Value = petra.struct()({ text = Text })({})
+	const first = Value({ text = `short` })
+	const second = Value({ text = `independent` })
+
+	asserts.eq(first.text, `short`)
+	asserts.eq(second.text, `independent`)
+
+	first.text = `a replacement larger than the initial capacity`
+	asserts.eq(
+		first.text,
+		`a replacement larger than the initial capacity`
+	)
+	asserts.eq(second.text, `independent`)
+end
+
+--[=[
+	ai generated implementation
+]=]
 const function destructor_default_is_available(asserts: Asserts): ()
 	const Resource = petra.struct(petra.Destructor)({
 		name = petra.prop<<string>>(),
@@ -1140,6 +1187,10 @@ const function register_suite(suite: TestSuite): ()
 	suite:case(
 		`mixes props with serialized fields`,
 		mixes_props_with_serialized_fields
+	)
+	suite:case(
+		`adapts Squash SerDes to dynamic datatypes`,
+		adapts_squash_serdes_to_dynamic_datatypes
 	)
 	suite:case(
 		`provides the default destructor`,
