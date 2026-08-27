@@ -349,13 +349,14 @@ function petra.trait<name, members, t>(
 	read super: (
 		{ read [Horror]: supertrait<name, members> }
 	) -> members,
-	read is: (
-		unknown
-	) -> struct<
-		{},
-		({ read [Horror]: supertrait<name, members> }) -> (),
-		true
-	>?,
+	read is: <T>(
+		T
+	) -> T
+		& (struct<
+			{},
+			({ read [Horror]: supertrait<name, members> }) -> (),
+			true
+		>?),
 	read [Horror]: extract_horror<t, unknown>
 		& supertrait<name, members>,
 }

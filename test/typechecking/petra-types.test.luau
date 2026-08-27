@@ -420,7 +420,7 @@ const bar = a_object.AsA.A(a_object)
 	ass.that(
 		errors_equal(
 			result,
-			`Key 'A' not found in table 't1 where t1 = \{ read AsA: \{ read A: (t1, ...any) -> string } }'`
+			`Type 't1 & ~(false?) where t1 = \{ read AsA: \{ read A: (t1, ...any) -> string } }' does not have key 'A'`
 		)
 	)
 	return nil
