@@ -84,6 +84,64 @@ const function parse_diagnostic_line(line: string): ParsedDiagnostic?
 	}
 end
 
+const function sanitize_str(str: string): string
+	const scary_as_spaces = string.gsub(str, `[\r\n\t ]+`, ` `)
+
+	const without_leading_trailing = string.gsub(
+		string.gsub(scary_as_spaces, `^%s`, ``),
+		`%s$`,
+		``
+	)
+
+	return without_leading_trailing
+end
+
+--[=[
+	ai generated implementation
+]=]
+const function append_diagnostic(
+	result: typedef.CheckResult,
+	parsed: ParsedDiagnostic
+): ()
+	const span = syntax.span.create({
+		-- todo(dev, linter): do we really want this to be the
+		-- silencing path for member casing lints
+		-- also see: ./lute_lint_parser.luau
+		[`beginLine`] = parsed.begin_line,
+		[`beginColumn`] = parsed.begin_column,
+		[`endLine`] = parsed.end_line,
+		[`endColumn`] = parsed.end_column,
+	})
+
+	const reason = sanitize_str(parsed.reason)
+
+	if
+		parsed.lint_name == `TypeError`
+		or parsed.lint_name == `SyntaxError`
+		or parsed.lint_name == `InternalCompilerError`
+	then
+		table.insert(result.type_errors, {
+			span = span,
+			reason = reason,
+			source_path = parsed.source_path,
+		})
+	elseif parsed.severity == `E` then
+		table.insert(result.lint_errors, {
+			span = span,
+			reason = reason,
+			lint_name = parsed.lint_name,
+			source_path = parsed.source_path,
+		})
+	else
+		table.insert(result.lint_warnings, {
+			span = span,
+			reason = reason,
+			lint_name = parsed.lint_name,
+			source_path = parsed.source_path,
+		})
+	end
+end
+
 --[=[
 	ai generated implementation
 ]=]
@@ -96,45 +154,47 @@ function check_parser.parse(
 		lint_errors = {},
 	}
 
-	for line in string.gmatch(command_output, `[^\r\n]+`) do
+	local pending: ParsedDiagnostic?
+	local continuation_lines: { string } = {}
+	const normalized_output = string.gsub(
+		string.gsub(command_output, `\r\n`, `\n`),
+		`\r`,
+		`\n`
+	)
+
+	for line in string.gmatch(normalized_output .. `\n`, `(.-)\n`) do
 		const parsed = parse_diagnostic_line(line)
 		if parsed ~= nil then
-			const span = syntax.span.create({
-				-- todo(dev, linter): do we really want this to be the
-				-- silencing path for member casing lints
-				-- also see: ./lute_lint_parser.luau
-				[`beginLine`] = parsed.begin_line,
-				[`beginColumn`] = parsed.begin_column,
-				[`endLine`] = parsed.end_line,
-				[`endColumn`] = parsed.end_column,
-			})
-
-			if
-				parsed.lint_name == `TypeError`
-				or parsed.lint_name == `SyntaxError`
-				or parsed.lint_name == `InternalCompilerError`
-			then
-				table.insert(result.type_errors, {
-					span = span,
-					reason = parsed.reason,
-					source_path = parsed.source_path,
-				})
-			elseif parsed.severity == `E` then
-				table.insert(result.lint_errors, {
-					span = span,
-					reason = parsed.reason,
-					lint_name = parsed.lint_name,
-					source_path = parsed.source_path,
-				})
-			else
-				table.insert(result.lint_warnings, {
-					span = span,
-					reason = parsed.reason,
-					lint_name = parsed.lint_name,
-					source_path = parsed.source_path,
-				})
+			if pending ~= nil then
+				while continuation_lines[#continuation_lines] == `` do
+					table.remove(continuation_lines)
+				end
+				if #continuation_lines > 0 then
+					pending.reason ..= `\n{table.concat(
+						continuation_lines,
+						`\n`
+					)}`
+				end
+				append_diagnostic(result, pending)
 			end
+			pending = parsed
+			continuation_lines = {}
+		elseif pending ~= nil then
+			table.insert(continuation_lines, line)
 		end
+	end
+
+	if pending ~= nil then
+		while continuation_lines[#continuation_lines] == `` do
+			table.remove(continuation_lines)
+		end
+		if #continuation_lines > 0 then
+			pending.reason ..= `\n{table.concat(
+				continuation_lines,
+				`\n`
+			)}`
+		end
+		append_diagnostic(result, pending)
 	end
 
 	return result
