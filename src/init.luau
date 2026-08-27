@@ -6,22 +6,152 @@ type function identity(ty: type): type
 end
 export type This = no<"$ self $">
 
+type Horror = "don't"
+const horror: Horror = `don't`
+
+type _field_ = "$ field $"
+type _keyof<tbl> = keyof<tbl>
+type _index<tbl, key> = index<tbl, key>
+type _rawget<tbl, key> = rawget<tbl, key>
+type _optional_ = "$ optional $"
+
+type function str(ty: type)
+	const stringified_default = tostring(ty)
+	if string.match(stringified_default, `0x`, 1) then
+		return `WTF tag={ty.tag} BUG REPORT https://github.com/luau-ecs/petra/issues/new NOW ASAP`
+	end
+	return stringified_default
+end
+
+type function extract_horror(t: type, position: unknown): type
+	const newtable = types.newtable()
+	if t == types.unknown or t == types.any then
+		return types.newtable()
+	end
+
+	if not t:issubtypeof(newtable) then
+		if position == types.unknown then
+			(error)(
+				`got a non structural type for supertrait(s): {str(t)}`
+			)
+		else
+			(error)(
+				`got a non structural type for supertrait {position}: {str(
+					t
+				)}`
+			)
+		end
+	else
+		return _index(t, Horror)
+	end
+
+	return newtable
+end
+
 type function supertrait(name: type, data: type): type
 	return types.newtable({
 		[name] = data,
 	})
 end
 
-type _field_ = "$ field $"
-type _keyof<tbl> = keyof<tbl>
-type _index<tbl, key> = index<tbl, key>
 type function iter(value: type): { type }
 	if value.tag == `union` or value.tag == `intersection` then
 		return value:components()
 	end
 	return { value }
 end
-type function struct(fields: type, bound: type)
+
+type new_struct<implementation, props, instance> = (
+	implementation
+) -> (props) -> instance
+type function substitute(ty: type, instance: type): type?
+	local dirty
+
+	if ty.tag == `function` then
+		const parameters, returns = ty:parameters(), ty:returns()
+
+		local params_head: { type }, params_tail: type? =
+			parameters.head or {}, parameters.tail
+		local returns_head: { type }, returns_tail: type? =
+			returns.head or {}, returns.tail
+
+		for index, type in params_head do
+			if type == This then
+				params_head[index] = instance
+				dirty = true
+			end
+		end
+
+		if params_tail == This then
+			params_tail = instance
+			dirty = true
+		end
+
+		for index, type in returns_head do
+			if type == This then
+				returns_head[index] = instance
+				dirty = true
+			end
+		end
+
+		if returns_tail == This then
+			returns_tail = instance
+			dirty = true
+		end
+
+		if not dirty then
+			return nil
+		end
+
+		return (
+			types.newfunction({
+				head = params_head,
+				tail = params_tail,
+			}, {
+				head = returns_head,
+				tail = returns_tail,
+			}, ty:generics())
+		)
+	elseif ty.tag == `union` or ty.tag == `intersection` then
+		const components = ty:components()
+		const output_components = table.create<<type>>(#components)
+
+		for _, component in components do
+			const substituted: type? = substitute(component, instance)
+
+			if substituted then
+				dirty = true
+			end
+
+			const output_component = substituted or component
+
+			if
+				not table.find(output_components, output_component)
+			then
+				table.insert(output_components, output_component)
+			end
+		end
+
+		if not dirty then
+			return nil
+		end
+
+		if dirty then
+			return if ty.tag == `intersection`
+				then types.intersectionof(
+					table.unpack(output_components)
+				)
+				else types.unionof(
+					table.unpack(output_components)
+				)
+		end
+	else
+		return nil
+	end
+	-- todo(luau bug report)
+	return nil
+end
+type function struct(fields: type, bound: type): type
 	local err = ``
 
 	const props = types.newtable()
@@ -31,6 +161,9 @@ type function struct(fields: type, bound: type)
 	const methods: { [string]: type | true } = {}
 
 	for _, field_name in iter(_keyof(fields)) do
+		if field_name == types.never then
+			continue
+		end
 		const text = field_name:value() :: string
 
 		const data: type = _index(fields, field_name)
@@ -53,8 +186,29 @@ type function struct(fields: type, bound: type)
 		methods[text] = true
 	end
 
-	for _, trait_name: type in iter(_keyof(bound)) do
-		const contract: type = _index(bound, trait_name)
+	const all_traits: { type } = bound:parameters().head or {}
+
+	const horror_types: { type } = {}
+	for item, trait in all_traits do
+		table.insert(horror_types, (extract_horror(trait, item)))
+	end
+
+	if #horror_types == 0 then
+		if err ~= `` then
+			print(err)
+		end
+
+		return new_struct(implementation, props, instance)
+	end
+
+	const horror_type =
+		types.intersectionof(table.unpack(horror_types))
+
+	for _, trait_name: type in iter(_keyof(horror_type)) do
+		if trait_name == types.never then
+			continue
+		end
+		const contract: type = _index(horror_type, trait_name)
 
 		const qualified = types.newtable()
 		const implementation_methods: { [type]: type } = {}
@@ -63,14 +217,28 @@ type function struct(fields: type, bound: type)
 		for _, fn_name: type in iter(_keyof(contract)) do
 			const indexed: type = _index(contract, fn_name)
 
-			local fun_type
+			local fun_type: type?
 			local required: true?
 			if indexed.tag == `intersection` then
 				for _, value in indexed:components() do
-					if value.tag == `function` then
+					if not fun_type then
 						fun_type = value
-						required, any_required = true, true
-						break
+						continue
+					end
+
+					if
+						value.tag == `negation`
+						and value:inner() == _optional_
+					then
+						required = true
+						any_required = true
+
+						continue
+					end
+
+					if value ~= fun_type then
+						fun_type =
+							types.intersectionof(fun_type, value)
 					end
 				end
 			elseif indexed.tag == `function` then
@@ -82,38 +250,8 @@ type function struct(fields: type, bound: type)
 				continue
 			end
 
-			const parameters, returns =
-				fun_type:parameters(), fun_type:returns()
-
-			local params_head: { type }, params_tail: type? =
-				parameters.head or {}, parameters.tail
-			local returns_head: { type }, returns_tail: type? =
-				returns.head or {}, returns.tail
-
-			for index, type in params_head do
-				if type == This then
-					params_head[index] = instance
-				end
-			end
-			if params_tail == This then
-				params_tail = instance
-			end
-			for index, type in returns_head do
-				if type == This then
-					returns_head[index] = instance
-				end
-			end
-			if returns_tail == This then
-				returns_tail = instance
-			end
-
-			local injected = types.newfunction({
-				head = params_head,
-				tail = params_tail,
-			}, {
-				head = returns_head,
-				tail = returns_tail,
-			}, fun_type:generics())
+			local injected = substitute(fun_type, instance)
+				or fun_type
 
 			const text = fn_name:value() :: string
 			methods[text] = if methods[text] then true else injected
@@ -154,40 +292,19 @@ type function struct(fields: type, bound: type)
 		print(err)
 	end
 
-	return types.newfunction({
-		head = { implementation },
-	}, {
-		head = {
-			types.newfunction({
-				head = { props },
-			}, {
-				head = { instance },
-			}),
-		},
-	})
+	return new_struct(implementation, props, instance)
 end
 
 const petra = {}
 
-function petra.trait<name, members, supertraits>(
+function petra.trait<name, members, t>(
 	name: name | "",
-	decl: (
-		members,
-		supertraits
-	) -> ()
+	decl: (members, t) -> ()
 ): {
 	read super: (
-		{
-			read ["제가 당신이라면 그렇게 하지 않을 거예요."]: supertrait<
-				name,
-				members
-			>,
-		}
+		{ read [Horror]: supertrait<name, members> }
 	) -> members,
-	read ["제가 당신이라면 그렇게 하지 않을 거예요."]: rawget<
-		supertraits,
-		"제가 당신이라면 그렇게 하지 않을 거예요."
-	>
+	read [Horror]: extract_horror<t, unknown>
 		& supertrait<name, members>,
 }
 	const this_ptr = buffer.fromstring(name)
@@ -207,18 +324,14 @@ function petra.trait<name, members, supertraits>(
 
 	return {
 		super = super :: any,
-		[`제가 당신이라면 그렇게 하지 않을 거예요.`] = nil :: any,
+		[horror] = this_ptr :: any,
 	}
 end
 
-function petra.struct<primary>(root_trait: primary)
-	return function<fields>(fields: fields): struct<
-		fields,
-		index<
-			primary,
-			"제가 당신이라면 그렇게 하지 않을 거예요."
-		>
-	>
+function petra.struct<traits...>(...: traits...)
+	const trait_list: { read [number]: any? } = { ... }
+
+	return function<fields>(fields: fields): struct<fields, (traits...) -> ()>
 		const field_names: { string } = {}
 		for k in fields :: any do
 			table.insert(field_names, k)
@@ -233,8 +346,13 @@ function petra.struct<primary>(root_trait: primary)
 
 			const metatable: any = {}
 
-			const prepared: any = {}
-			(root_trait :: any).super(prepared)
+			const prepared: { [any]: any } = {}
+			for _, trait in trait_list do
+				if prepared[trait[horror]] then
+					continue
+				end
+				trait.super(prepared)
+			end
 
 			const implemented_traits: { [string]: true? } = {}
 			for
@@ -325,7 +443,7 @@ end
 function petra.prop<t>(): { ["$ field $"]: t }
 	return buffer.create(0) :: any
 end
-function petra.fn<t>(): t & no<nil>
+function petra.fn<t>(): t & no<_optional_>
 	return buffer.create(0)
 end
 --[=[
