@@ -338,6 +338,7 @@ const NewsArticle = petra.struct(A, B) {} {}
 
 const instance = NewsArticle({})
 
+-- we want this to fail
 const bar: string = instance:collision()
 
 -- we want these two to fail, intended syntax is instance.As<Trait>.collision(instance)
@@ -352,36 +353,23 @@ const ban: string = instance:B()
 ]])
 	const type_errors = result.type_errors
 
-	local removed = table.remove(type_errors, 1)
-	if removed then
-		ass.strContains(removed.reason, `Key 'collision' not found`)
-	else
-		ass.that(false, `expected at least one type error to exist`)
+	const first, second, third =
+		table.remove(type_errors, 1),
+		table.remove(type_errors, 1),
+		table.remove(type_errors, 1)
+
+	if not (first and second and third) then
+		ass.that(
+			false,
+			`expected three type errors to exist, got {#type_errors}`
+		)
+
 		return nil
 	end
 
-	removed = table.remove(type_errors, 1)
-	if removed then
-		ass.strContains(
-			removed.reason,
-			`Expected this to be 't1 where t1`
-		)
-	else
-		ass.that(false, `expected at least two type errors to exist`)
-	end
-
-	removed = table.remove(type_errors, 1)
-	if removed then
-		ass.strContains(
-			removed.reason,
-			`Expected this to be 't1 where t1`
-		)
-	else
-		ass.that(
-			false,
-			`expected at least three type errors to exist`
-		)
-	end
+	ass.strContains(first.reason, `Key 'collision' not found`)
+	ass.strContains(second.reason, `Expected this to be 't1 where t1`)
+	ass.strContains(third.reason, `Expected this to be 't1 where t1`)
 
 	ass.that(errors_equal(result, nil))
 	return nil
