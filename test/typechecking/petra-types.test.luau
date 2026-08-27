@@ -375,6 +375,57 @@ const ban: string = instance:B()
 	return nil
 end
 
+cases[`Trait.is`] = function(ass: test_types.Asserts): nil
+	const result = typecheck([[
+const petra = require(`@src/`)
+
+type function no(ty: type)
+	return types.negationof(ty)
+end
+
+const A = petra.trait(`A`, function(impl)
+	impl.A = function(self: petra.This): string
+		return ``
+	end
+end)
+
+const object: unknown = ...
+
+const a_object = A.is(object)
+
+-- we want this to fail because the return is not guaranteed
+local nonnil: no<nil> = a_object
+
+assert(a_object)
+
+-- we want this to fail because methods must be fully qualified
+const foo = a_object.A
+
+-- we want this to succeed
+const bar = a_object.AsA.A(a_object)
+]])
+
+	const type_errors = result.type_errors
+	const count = #type_errors
+
+	const first = table.remove(type_errors, 1)
+
+	if not first then
+		ass.that(false, `expected two type errors to exist, got none`)
+		return nil
+	end
+
+	ass.strContains(first.reason, `Expected this to be '~nil'`)
+
+	ass.that(
+		errors_equal(
+			result,
+			`Key 'A' not found in table 't1 where t1 = \{ read AsA: \{ read A: (t1, ...any) -> string } }'`
+		)
+	)
+	return nil
+end
+
 test.suite(`typechecking`, function(suite)
 	for name, fn in cases do
 		suite:case(name, function(asserts)

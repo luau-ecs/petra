@@ -151,7 +151,18 @@ type function substitute(ty: type, instance: type): type?
 	-- todo(luau bug report)
 	return nil
 end
-type function struct(fields: type, bound: type): type
+type struct<fields, bound, reflection = false> = _struct<
+	fields,
+	bound,
+	reflection
+>
+type function _struct(
+	fields: type,
+	bound: type,
+	reflection: type
+): type
+	const should_reflect = reflection == types.singleton(true)
+
 	local err = ``
 
 	const props = types.newtable()
@@ -309,15 +320,21 @@ type function struct(fields: type, bound: type): type
 		implementation:setreadproperty(trait_name, methods_tbl)
 	end
 
-	for name, value in methods do
-		if value == true then
-			continue
+	if not should_reflect then
+		for name, value in methods do
+			if value == true then
+				continue
+			end
+			instance:setreadproperty(types.singleton(name), value)
 		end
-		instance:setreadproperty(types.singleton(name), value)
 	end
 
 	if err ~= `` then
 		print(err)
+	end
+
+	if should_reflect then
+		return instance
 	end
 
 	return new_struct(implementation, props, instance)
@@ -336,7 +353,8 @@ function petra.trait<name, members, t>(
 		unknown
 	) -> struct<
 		{},
-		({ read [Horror]: supertrait<name, members> }) -> ()
+		({ read [Horror]: supertrait<name, members> }) -> (),
+		true
 	>?,
 	read [Horror]: extract_horror<t, unknown>
 		& supertrait<name, members>,
