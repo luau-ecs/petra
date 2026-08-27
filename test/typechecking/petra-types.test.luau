@@ -144,7 +144,7 @@ cases[`simple trait / struct usage`] = function(
 	ass: test_types.Asserts
 )
 	const result = typecheck([[
-		const petra = require(`@src/`)
+const petra = require(`@src/`)
 
 const Named = petra.trait(`Named`, function(impl)
 	const methods = petra.methods(impl)
