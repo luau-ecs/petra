@@ -61,6 +61,10 @@ return {
 			[`*`] = true,
 			[`LocalUnused`] = false,
 		},
+
+		aliases = {
+			src = `./src/`,
+		},
 	},
 	lute = lute_config,
 }
