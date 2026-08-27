@@ -1,3 +1,5 @@
+--!native
+--!optimize 2
 type function no(ty: type): type
 	return types.negationof(ty)
 end
