@@ -1,6 +1,9 @@
 type function no(ty: type): type
 	return types.negationof(ty)
 end
+type function identity(ty: type): type
+	return ty
+end
 export type This = no<"$ self $">
 
 type function supertrait(name: type, data: type): type
@@ -324,6 +327,15 @@ function petra.prop<t>(): { ["$ field $"]: t }
 end
 function petra.fn<t>(): t & no<nil>
 	return buffer.create(0)
+end
+--[=[
+	https://github.com/luau-lang/luau/issues/2710
+
+	use this function when a trait declaration needs to call into its
+	own methods
+]=]
+function petra.methods<object>(thing: object): identity<object>
+	return thing
 end
 
 petra.Destructor = petra.trait(`petra.Destructor`, function(impl)
