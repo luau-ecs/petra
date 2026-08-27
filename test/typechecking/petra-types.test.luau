@@ -30,7 +30,15 @@ const function typecheck(code: string)
 end
 
 const function sanitize_str(str: string): string
-	return (string.gsub(str, `[\r\n\t ]+`, ` `))
+	const scary_as_spaces = string.gsub(str, `[\r\n\t ]+`, ` `)
+
+	const without_leading_trailing = string.gsub(
+		string.gsub(scary_as_spaces, `^%s`, ``),
+		`%s$`,
+		``
+	)
+
+	return without_leading_trailing
 end
 
 const function errors_equal(
@@ -82,7 +90,7 @@ const function errors_equal(
 				-- `, `
 				-- )})`
 
-				message ..= ` but we expected:\n{pp.indent(
+				message ..= `\nbut we expected:\n{pp.indent(
 					expected_reason
 				)}`
 				-- message ..= `\n(byte pattern {table.concat({
@@ -138,7 +146,13 @@ end)
 	ass.that(errors_equal(two_parameters, nil))
 end
 
-cases[`empty struct`] = function(ass: test_types.Asserts) end
+cases[`struct with no traits`] = function(ass: test_types.Asserts)
+	const result = typecheck([[
+const NewsArticle = petra.struct(Summary)({
+	headline = petra.prop<<string>>(),
+})({})
+]])
+end
 
 cases[`simple trait / struct usage`] = function(
 	ass: test_types.Asserts
@@ -191,7 +205,7 @@ const baz: number = instance:erroneous()
 	ass.that(
 		errors_equal(
 			result,
-			`Expected this to be 'number', but got 'string';\32`
+			`Expected this to be 'number', but got 'string';`
 		)
 	)
 end
