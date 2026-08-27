@@ -14,6 +14,9 @@ const module_name_length = 24
 const check = {}
 
 export type CheckOpts = typedef.CheckOpts
+export type TypeError = typedef.TypeError
+export type Lint = typedef.Lint
+export type CheckResult = typedef.CheckResult
 
 --[=[
 	ai generated implementation
