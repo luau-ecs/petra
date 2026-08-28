@@ -167,20 +167,12 @@ type function substitute(ty: type, instance: type): type?
 			return nil
 		end
 
-		if dirty then
-			return if ty.tag == `intersection`
-				then types.intersectionof(
-					table.unpack(output_components)
-				)
-				else types.unionof(
-					table.unpack(output_components)
-				)
-		end
+		return if ty.tag == `intersection`
+			then types.intersectionof(table.unpack(output_components))
+			else types.unionof(table.unpack(output_components))
 	else
 		return nil
 	end
-	-- todo(luau bug report)
-	return nil
 end
 type struct<fields, bound, reflection = false> = _struct<
 	fields,
