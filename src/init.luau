@@ -3,9 +3,6 @@
 type function no(ty: type): type
 	return types.negationof(ty)
 end
-type function identity(ty: type): type
-	return ty
-end
 export type This = no<"$ self $">
 
 export type StaticReader<Read> = (buf: buffer, byte: number) -> Read
@@ -733,7 +730,7 @@ end
 	use this function when a trait declaration needs to call into its
 	own methods
 ]=]
-function petra.methods<object>(thing: object): identity<object>
+function petra.methods<object>(thing: object): typeof(assert(... :: object))
 	return thing
 end
 
