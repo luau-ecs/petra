@@ -34,6 +34,12 @@ export type Datatype<Read, Write = Read> =
 	StaticDatatype<Read, Write>
 	| DynamicDatatype<Read, Write>
 
+type SquashCursor = { buffer }
+type SquashSerDes<T...> = {
+	read ser: (cursor: SquashCursor, T...) -> (),
+	read des: (cursor: SquashCursor) -> T...,
+}
+
 type Horror = "don't"
 const horror: Horror = `don't`
 
@@ -717,6 +723,84 @@ function petra.datatype<read, write>(datatype: Datatype<read, write>): {
 	write ["$ field $"]: write,
 }
 	return setmetatable(datatype, datatype_mt) :: any
+end
+
+local free_cursor: SquashCursor?
+--[=[
+	converts any https://github.com/data-oriented-house/squash SerDes object to a usable Petra field
+
+	pre_allocate is just the initial size given to the field,
+	so don't worry, adding one won't make it a 'statically sized'
+	datatype
+]=]
+function petra.squash<T>(
+	serdes: SquashSerDes<T>,
+	pre_allocate: number?,
+	debug_name: string?
+): {
+	read ["$ field $"]: T,
+	write ["$ field $"]: T,
+}
+	local allocate = 4
+	if pre_allocate then
+		if not math.isfinite(pre_allocate) then
+			print(
+				`cannot apply initial squash size {pre_allocate}, it is not finite`
+			)
+		elseif pre_allocate < 0 then
+			print(`cannot pre-allocate less than 0 bytes`)
+		else
+			allocate += pre_allocate
+		end
+	end
+
+	const datatype: DynamicDatatype<T> = {
+		kind = `dynamic`,
+		debug_name = debug_name or `Squash SerDes`,
+		reader = function(payload: buffer): T
+			local cursor
+			if free_cursor then
+				cursor, free_cursor = free_cursor, nil
+				cursor[1] = payload
+			else
+				cursor = { payload }
+			end
+
+			const pos = buffer.readu32(payload, 0)
+			const value = serdes.des(cursor)
+			buffer.writeu32(payload, 0, pos)
+			free_cursor = cursor
+
+			return value
+		end,
+		writer = function(payload: buffer, value: T): buffer?
+			local buf = payload
+			if payload == NULLPTR then
+				buf = buffer.create(allocate)
+			end
+
+			local cursor
+			if free_cursor then
+				cursor, free_cursor = free_cursor, nil
+				cursor[1] = buf
+			else
+				cursor = { buf }
+			end
+
+			buffer.writeu32(buf, 0, 4)
+			serdes.ser(cursor, value)
+			buf = cursor[1]
+			free_cursor = cursor
+
+			if buf ~= payload then
+				return buf
+			end
+
+			return nil
+		end,
+	}
+
+	return petra.datatype(datatype)
 end
 function petra.prop<t>(): { ["$ field $"]: t }
 	return setmetatable({}, prop_mt) :: any
